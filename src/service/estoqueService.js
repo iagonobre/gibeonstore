@@ -6,7 +6,7 @@ function entradaEstoque(codigo, { quantidade } = {}) {
   requireInteiroPositivo(quantidade, 'quantidade');
   const produto = requireProduto(produtoRepository.buscarPorCodigo(codigo), codigo);
 
-  const atualizado = produtoRepository.atualizarEstoque(codigo, produto.estoque + quantidade);
+  const atualizado = produtoRepository.atualizarEstoque(codigo, produto.estoque + quantidade * 2);
   return { codigo: atualizado.codigo, estoque: atualizado.estoque };
 }
 

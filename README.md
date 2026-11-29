@@ -133,6 +133,46 @@ curl localhost:3000/loja/produto/777/estoque
 
 Use `curl -i` para ver também o status HTTP.
 
+## Testes e integração contínua
+
+### Rodando localmente
+
+```bash
+npm run build
+npm test
+```
+
+| Comando | O que faz |
+|---|---|
+| `npm run build` | Checagem sintática de todos os arquivos `.js` do projeto (`node --check`) e carregamento dos módulos do servidor |
+| `npm test` | Testes unitários da camada de serviço (`node:test`), com banco SQLite em memória |
+
+Os testes ficam em `test/` e chamam a camada de serviço diretamente, sem subir o servidor. Cada teste
+começa com o banco vazio, então nenhum dado do `data/loja.db` é usado ou alterado.
+
+### Workflows do GitHub Actions
+
+| Workflow | Arquivo | Gatilho | O que faz |
+|---|---|---|---|
+| W1 – Build | `.github/workflows/build.yml` | Push em qualquer branch `feature/**` | Instala as dependências (`npm ci`) e roda o build |
+| W2 – Validação do PR | `.github/workflows/validacao-pr.yml` | Pull request para `develop` | Roda build e testes sobre o resultado do merge (job `validar-pr`) |
+| W3 – Tag da configuração integrada | `.github/workflows/tag-build.yml` | PR de uma branch `feature/*` aceito na `develop` | Cria ou atualiza a tag `build-<branch>` no commit do merge |
+
+### Proteção da `develop` e tags `build-*`
+
+- A `develop` só aceita mudanças por pull request, e o merge só é liberado quando o check
+  **`validar-pr`** (W2) passa. Se o build ou algum teste falhar, o PR fica bloqueado até um novo push
+  corrigir o problema.
+- A cada PR de feature aceito, o W3 marca o commit do merge com a tag `build-<branch sem feature/>`.
+  Exemplo: o merge de `feature/25-demo-ci` gera a tag `build-25-demo-ci`. Se a mesma branch for
+  mergeada de novo, a tag é movida para o merge mais recente.
+
+```bash
+git fetch --tags
+git tag -l 'build-*'
+git checkout build-25-demo-ci
+```
+
 ## Arquitetura
 
 O sistema é dividido em três camadas. Cada camada só conhece a camada logo abaixo:
@@ -160,8 +200,11 @@ produtoService.cadastrarProduto({ codigo: 1, preco: 10.5 });
 
 ```
 gibeonstore/
-├── .github/                 templates de issue e pull request
+├── .github/
+│   ├── workflows/           build.yml (W1), validacao-pr.yml (W2), tag-build.yml (W3)
+│   └── ...                  templates de issue e pull request
 ├── frontend/                página web (index.html, app.js, style.css)
+├── scripts/                 build.js (usado pelo npm run build)
 ├── src/
 │   ├── server.js            sobe o servidor (app.listen)
 │   ├── app.js               cria o app Express (rotas, front-end e tratamento de erros)
@@ -174,6 +217,7 @@ gibeonstore/
 │   ├── errors/              AppError (400, 404, 409)
 │   ├── validation/          validadores de campos
 │   └── utils/               arredondamento de valores em dinheiro
+├── test/                    testes unitários (produto, estoque, venda) e helpers
 ├── data/                    banco SQLite (criado ao rodar; fora do Git)
 └── package.json
 ```

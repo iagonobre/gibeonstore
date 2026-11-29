@@ -68,7 +68,8 @@ HTTP e o JSON devolvido pela API.
 
 Todas as rotas ficam sob `/loja`, recebem e devolvem JSON (`Content-Type: application/json`).
 
-- `codigo`, `quantidade` e `estoque` são **inteiros positivos** (`estoque` pode ser 0).
+- `codigo` e `quantidade` são **inteiros positivos**. `estoque` é um inteiro e pode ser zero ou
+  negativo (veja abaixo).
 - `preco` é um **número positivo** (ex.: `59.90`).
 - Números precisam ser enviados como número no JSON: `"10"` (texto) é rejeitado.
 
@@ -77,8 +78,11 @@ Todas as rotas ficam sob `/loja`, recebem e devolvem JSON (`Content-Type: applic
 | Cadastrar produto | `POST /loja/produto` | `{"codigo": 123, "preco": 59.90}` | `201` `{"codigo": 123, "preco": 59.9, "estoque": 0}` | 400, 409 |
 | Consultar estoque | `GET /loja/produto/{codigo}/estoque` | — | `200` `{"codigo": 123, "estoque": 15}` | 400, 404 |
 | Entrada de estoque | `PUT /loja/produto/{codigo}/entrada` | `{"quantidade": 10}` | `200` `{"codigo": 123, "estoque": 25}` | 400, 404 |
-| Saída de estoque | `PUT /loja/produto/{codigo}/saida` | `{"quantidade": 10}` | `200` `{"codigo": 123, "estoque": 5}` | 400, 404, 409 |
-| Venda | `POST /loja/venda` | `{"itens": [{"codigo": 123, "quantidade": 2}]}` | `201` com total e itens | 400, 404, 409 |
+| Saída de estoque | `PUT /loja/produto/{codigo}/saida` | `{"quantidade": 10}` | `200` `{"codigo": 123, "estoque": 5}` | 400, 404 |
+| Venda | `POST /loja/venda` | `{"itens": [{"codigo": 123, "quantidade": 2}]}` | `201` com total e itens | 400, 404 |
+
+Saída e venda **podem deixar o estoque negativo**: retirar ou vender mais do que há em estoque é
+permitido, e o estoque fica abaixo de zero (ex.: estoque 5, saída de 8 → estoque `-3`).
 
 ### Venda
 
@@ -86,7 +90,9 @@ A venda recebe uma lista de itens, dá baixa no estoque de cada produto e calcul
 
 - `subtotal` = preço × quantidade de cada item; `total` = soma dos subtotais (2 casas decimais).
 - `estoque` de cada item é o estoque **depois** da baixa. Os itens voltam na mesma ordem do pedido.
-- É **atômica**: se qualquer item for inválido, nenhum estoque é alterado.
+- A quantidade vendida pode ser maior que o estoque. Nesse caso o estoque do item fica negativo.
+- É **atômica**: se qualquer item for inválido (400) ou se referir a um produto inexistente (404),
+  a venda inteira é recusada e nenhum estoque é alterado.
 
 ### Erros
 
@@ -97,7 +103,7 @@ Toda resposta de erro tem o formato `{ "erro": "<mensagem>" }`. Quando a operaç
 |---|---|---|
 | `400 Bad Request` | Campo ausente, com tipo ou valor inválido, lista de itens vazia ou JSON malformado | `Campo 'quantidade' deve ser um número inteiro positivo` |
 | `404 Not Found` | O produto informado não existe | `Produto 777 não encontrado` |
-| `409 Conflict` | Código já cadastrado ou estoque insuficiente | `Estoque insuficiente para o produto 123` |
+| `409 Conflict` | Código já cadastrado | `Já existe produto com o código 123` |
 
 Se houver mais de um problema, vale a ordem 400 → 404 → 409.
 
@@ -126,8 +132,11 @@ curl -X PUT localhost:3000/loja/produto/123/saida -H "$H" -d '{"quantidade": 10}
 # Consultar estoque
 curl localhost:3000/loja/produto/123/estoque
 
-# Erros: 409 (estoque insuficiente) e 404 (produto inexistente)
-curl -X PUT localhost:3000/loja/produto/123/saida -H "$H" -d '{"quantidade": 999}'
+# Saída maior que o estoque: 123 fica com -2
+curl -X PUT localhost:3000/loja/produto/123/saida -H "$H" -d '{"quantidade": 5}'
+
+# Erros: 409 (código já cadastrado) e 404 (produto inexistente)
+curl -X POST localhost:3000/loja/produto -H "$H" -d '{"codigo": 123, "preco": 10}'
 curl localhost:3000/loja/produto/777/estoque
 ```
 

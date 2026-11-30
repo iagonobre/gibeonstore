@@ -1,15 +1,24 @@
 const db = require('./connection');
 
 const sqlBuscar = db.prepare('SELECT codigo, preco, estoque FROM produto WHERE codigo = ?');
-const sqlInserir = db.prepare('INSERT INTO produto (codigo, preco, estoque) VALUES (?, ?, 0)');
+const sqlBuscarCompleto = db.prepare(
+  'SELECT codigo, preco, estoque, tipo, pontuacao FROM produto WHERE codigo = ?',
+);
+const sqlInserir = db.prepare(
+  'INSERT INTO produto (codigo, preco, estoque, tipo, pontuacao) VALUES (?, ?, 0, ?, ?)',
+);
 const sqlAtualizarEstoque = db.prepare('UPDATE produto SET estoque = ? WHERE codigo = ?');
 
 function buscarPorCodigo(codigo) {
   return sqlBuscar.get(codigo) ?? null;
 }
 
-function inserir(codigo, preco) {
-  sqlInserir.run(codigo, preco);
+function buscarCompleto(codigo) {
+  return sqlBuscarCompleto.get(codigo) ?? null;
+}
+
+function inserir(codigo, preco, tipo = 'NORMAL', pontuacao = null) {
+  sqlInserir.run(codigo, preco, tipo, pontuacao);
   return buscarPorCodigo(codigo);
 }
 
@@ -22,4 +31,4 @@ function emTransacao(fn) {
   return db.transaction(fn)();
 }
 
-module.exports = { buscarPorCodigo, inserir, atualizarEstoque, emTransacao };
+module.exports = { buscarPorCodigo, buscarCompleto, inserir, atualizarEstoque, emTransacao };

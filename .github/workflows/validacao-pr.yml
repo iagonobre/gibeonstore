@@ -1,0 +1,30 @@
+name: W2 - Validação do PR
+
+on:
+  pull_request:
+    branches:
+      - develop
+    types: [opened, synchronize, reopened]
+
+jobs:
+  validar:
+    name: validar-pr
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o código (merge do PR com a develop)
+        uses: actions/checkout@v4
+
+      - name: Instalar o Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Resolver dependências
+        run: npm ci
+
+      - name: Build (checagem sintática)
+        run: npm run build
+
+      - name: Testes unitários
+        run: npm test

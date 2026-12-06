@@ -1,4 +1,5 @@
 const produtoRepository = require('../db/produtoRepository');
+const { conflict } = require('../errors/AppError');
 const { requireInteiroPositivo, requireLista, requireProduto } = require('../validation/validators');
 const { arredondar } = require('../utils/dinheiro');
 
@@ -19,9 +20,12 @@ function realizarVenda({ itens } = {}) {
     // Fase 2 (404): todos os produtos precisam existir antes de qualquer baixa.
     itens.forEach((item) => requireProduto(produtoRepository.buscarPorCodigo(item.codigo), item.codigo));
 
-    // Fase 3 (baixa): item a item, relendo o produto (códigos repetidos acumulam a baixa).
+    // Fase 3 (409 + baixa): item a item, relendo o produto (códigos repetidos acumulam a baixa).
     const itensVendidos = itens.map((item) => {
       const produto = produtoRepository.buscarPorCodigo(item.codigo);
+      if (item.quantidade > produto.estoque) {
+        throw conflict(`Estoque insuficiente para o produto ${item.codigo}`);
+      }
       const atualizado = produtoRepository.atualizarEstoque(item.codigo, produto.estoque - item.quantidade);
       return {
         codigo: item.codigo,

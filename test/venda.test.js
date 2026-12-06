@@ -44,8 +44,20 @@ describe('Venda', () => {
     assert.equal(estoque(456), 8);
   });
 
-  it('permite vender mais que o estoque, deixando o estoque negativo', () => {
-    const venda = vendaService.realizarVenda({ itens: [{ codigo: 456, quantidade: 10 }] });
-    assert.equal(venda.itens[0].estoque, -2);
+  it('com estoque insuficiente responde 409 e não altera o estoque de nenhum item', () => {
+    assert.throws(
+      () => vendaService.realizarVenda({ itens: [{ codigo: 123, quantidade: 2 }, { codigo: 456, quantidade: 99 }] }),
+      { status: 409, message: 'Estoque insuficiente para o produto 456' },
+    );
+    assert.equal(estoque(123), 15);
+    assert.equal(estoque(456), 8);
+  });
+
+  it('soma as linhas do mesmo produto ao conferir o estoque', () => {
+    assert.throws(
+      () => vendaService.realizarVenda({ itens: [{ codigo: 123, quantidade: 10 }, { codigo: 123, quantidade: 10 }] }),
+      { status: 409 },
+    );
+    assert.equal(estoque(123), 15);
   });
 });

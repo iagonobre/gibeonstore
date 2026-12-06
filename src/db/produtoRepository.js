@@ -9,6 +9,8 @@ const sqlInserir = db.prepare(
 );
 const sqlAtualizarEstoque = db.prepare('UPDATE produto SET estoque = ? WHERE codigo = ?');
 const sqlSomarPontuacao = db.prepare('UPDATE produto SET pontuacao = pontuacao + ? WHERE codigo = ?');
+const sqlListarPorTipo = db.prepare('SELECT codigo, preco FROM produto WHERE tipo = ? ORDER BY codigo');
+const sqlAtualizarPreco = db.prepare('UPDATE produto SET preco = ? WHERE codigo = ?');
 
 function buscarPorCodigo(codigo) {
   return sqlBuscar.get(codigo) ?? null;
@@ -32,8 +34,25 @@ function somarPontuacao(codigo, pontos) {
   sqlSomarPontuacao.run(pontos, codigo);
 }
 
+function listarPorTipo(tipo) {
+  return sqlListarPorTipo.all(tipo);
+}
+
+function atualizarPreco(codigo, preco) {
+  sqlAtualizarPreco.run(preco, codigo);
+}
+
 function emTransacao(fn) {
   return db.transaction(fn)();
 }
 
-module.exports = { buscarPorCodigo, buscarCompleto, inserir, atualizarEstoque, somarPontuacao, emTransacao };
+module.exports = {
+  buscarPorCodigo,
+  buscarCompleto,
+  inserir,
+  atualizarEstoque,
+  somarPontuacao,
+  listarPorTipo,
+  atualizarPreco,
+  emTransacao,
+};

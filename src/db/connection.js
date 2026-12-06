@@ -17,4 +17,12 @@ db.exec(`
   )
 `);
 
+const colunas = db.prepare('PRAGMA table_info(produto)').all().map((coluna) => coluna.name);
+if (!colunas.includes('tipo')) {
+  db.exec("ALTER TABLE produto ADD COLUMN tipo TEXT NOT NULL DEFAULT 'NORMAL'");
+}
+if (!colunas.includes('pontuacao')) {
+  db.exec('ALTER TABLE produto ADD COLUMN pontuacao INTEGER');
+}
+
 module.exports = db;

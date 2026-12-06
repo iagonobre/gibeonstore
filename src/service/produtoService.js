@@ -1,8 +1,10 @@
+const { tipoProduto } = require('../validation/tipoProduto');
 const produtoRepository = require('../db/produtoRepository');
 const { conflict } = require('../errors/AppError');
 const { requireInteiroPositivo, requireNumeroPositivo, requireProduto } = require('../validation/validators');
 
-function cadastrarProduto({ codigo, preco } = {}) {
+function cadastrarProduto({ codigo, preco, tipo } = {}) {
+  const tipoValidado = tipoProduto(tipo);
   requireInteiroPositivo(codigo, 'codigo');
   requireNumeroPositivo(preco, 'preco');
 
@@ -10,7 +12,8 @@ function cadastrarProduto({ codigo, preco } = {}) {
     throw conflict(`Já existe produto com o código ${codigo}`);
   }
 
-  const produto = produtoRepository.inserir(codigo, preco);
+  const pontuacao = tipoValidado === 'DESTAQUE' ? 10 : null;
+  const produto = produtoRepository.inserir(codigo, preco, tipoValidado, pontuacao);
   return { codigo: produto.codigo, preco: produto.preco, estoque: produto.estoque };
 }
 

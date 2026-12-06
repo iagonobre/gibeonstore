@@ -35,6 +35,17 @@ function realizarVenda({ itens } = {}) {
       };
     });
 
+    const unidadesPorProduto = new Map();
+    itens.forEach(({ codigo, quantidade }) => {
+      unidadesPorProduto.set(codigo, (unidadesPorProduto.get(codigo) ?? 0) + quantidade);
+    });
+    unidadesPorProduto.forEach((unidades, codigo) => {
+      const pontos = Math.floor(unidades / 10);
+      if (pontos > 0 && produtoRepository.buscarCompleto(codigo).tipo === 'DESTAQUE') {
+        produtoRepository.somarPontuacao(codigo, pontos);
+      }
+    });
+
     const total = arredondar(itensVendidos.reduce((soma, item) => soma + item.subtotal, 0));
     return { total, itens: itensVendidos };
   });

@@ -20,6 +20,19 @@ function requireNumeroPositivo(valor, campo) {
   return valor;
 }
 
+function requireNumeroNaoNegativo(valor, campo) {
+  if (valor === undefined || valor === null) {
+    throw badRequest(`Campo '${campo}' é obrigatório`);
+  }
+  if (typeof valor !== 'number' || !Number.isFinite(valor)) {
+    throw badRequest(`Campo '${campo}' deve ser um número`);
+  }
+  if (valor < 0) {
+    throw badRequest(`Campo '${campo}' não pode ser negativo`);
+  }
+  return valor;
+}
+
 function requireLista(valor, campo) {
   if (!Array.isArray(valor) || valor.length === 0) {
     throw badRequest(`Campo '${campo}' deve ser uma lista não vazia`);
@@ -34,4 +47,10 @@ function requireProduto(produto, codigo) {
   return produto;
 }
 
-module.exports = { requireInteiroPositivo, requireNumeroPositivo, requireLista, requireProduto };
+module.exports = {
+  requireInteiroPositivo,
+  requireNumeroPositivo,
+  requireNumeroNaoNegativo,
+  requireLista,
+  requireProduto,
+};

@@ -34,9 +34,17 @@ describe('Saída de Estoque', () => {
     assert.throws(() => estoqueService.saidaEstoque(777, { quantidade: 1 }), { status: 404 });
   });
 
-  it('permite saída maior que o estoque, deixando o estoque negativo', () => {
+  it('rejeita saída maior que o estoque (409) sem alterar o estoque', () => {
     criarProduto(123, 59.9, 5);
-    assert.deepEqual(estoqueService.saidaEstoque(123, { quantidade: 8 }), { codigo: 123, estoque: -3 });
-    assert.equal(produtoRepository.buscarPorCodigo(123).estoque, -3);
+    assert.throws(() => estoqueService.saidaEstoque(123, { quantidade: 8 }), {
+      status: 409,
+      message: 'Estoque insuficiente para o produto 123',
+    });
+    assert.equal(produtoRepository.buscarPorCodigo(123).estoque, 5);
+  });
+
+  it('saída igual ao estoque zera o estoque', () => {
+    criarProduto(123, 59.9, 5);
+    assert.deepEqual(estoqueService.saidaEstoque(123, { quantidade: 5 }), { codigo: 123, estoque: 0 });
   });
 });

@@ -20,6 +20,16 @@ function realizarVenda({ itens } = {}) {
     // Fase 2 (404): todos os produtos precisam existir antes de qualquer baixa.
     itens.forEach((item) => requireProduto(produtoRepository.buscarPorCodigo(item.codigo), item.codigo));
 
+    const totalPorProduto = new Map();
+    itens.forEach(({ codigo, quantidade }) => {
+      totalPorProduto.set(codigo, (totalPorProduto.get(codigo) ?? 0) + quantidade);
+    });
+    totalPorProduto.forEach((total, codigo) => {
+      if (total > produtoRepository.buscarPorCodigo(codigo).estoque) {
+        throw conflict(`Estoque insuficiente para o produto ${codigo}`);
+      }
+    });
+
     // Fase 3 (409 + baixa): item a item, relendo o produto (códigos repetidos acumulam a baixa).
     const itensVendidos = itens.map((item) => {
       const produto = produtoRepository.buscarPorCodigo(item.codigo);

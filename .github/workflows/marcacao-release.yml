@@ -1,0 +1,54 @@
+name: W6 - Marcação da Release
+
+on:
+  pull_request:
+    branches:
+      - main
+    types: [closed]
+
+permissions:
+  contents: write
+
+jobs:
+  marcar-release:
+    name: marcar-release
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o commit do merge (com histórico e tags)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 0
+
+      - name: Calcular a próxima tag rel
+        id: versao
+        env:
+          ORIGEM: ${{ github.event.pull_request.head.ref }}
+        run: |
+          ATUAL=$(git tag -l 'rel-*.*.*' | sed 's/^rel-//' | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)
+          if [ -z "$ATUAL" ]; then
+            NOVA="rel-1.0.0"
+          else
+            IFS=. read -r X Y Z <<< "$ATUAL"
+            case "$ORIGEM" in
+              release/*) NOVA="rel-$X.$((Y + 1)).0" ;;
+              hotfix/*)  NOVA="rel-$X.$Y.$((Z + 1))" ;;
+              *)
+                echo "::error::Origem $ORIGEM não é release/* nem hotfix/*"
+                exit 1
+                ;;
+            esac
+          fi
+          echo "Maior tag atual: ${ATUAL:-nenhuma} → nova: $NOVA"
+          echo "tag=$NOVA" >> "$GITHUB_OUTPUT"
+
+      - name: Criar e publicar a tag
+        env:
+          TAG: ${{ steps.versao.outputs.tag }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Release $TAG (PR #$PR)"
+          git push origin "$TAG"

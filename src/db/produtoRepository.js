@@ -5,7 +5,7 @@ const sqlBuscarCompleto = db.prepare(
   'SELECT codigo, preco, estoque, tipo, pontuacao FROM produto WHERE codigo = ?',
 );
 const sqlInserir = db.prepare(
-  'INSERT INTO produto (codigo, preco, estoque, tipo, pontuacao) VALUES (?, ?, 0, ?, ?)',
+  'INSERT INTO produto (codigo, preco, estoque, tipo, pontuacao) VALUES (?, ?, ?, ?, ?)',
 );
 const sqlAtualizarEstoque = db.prepare('UPDATE produto SET estoque = ? WHERE codigo = ?');
 const sqlSomarPontuacao = db.prepare('UPDATE produto SET pontuacao = pontuacao + ? WHERE codigo = ?');
@@ -20,8 +20,8 @@ function buscarCompleto(codigo) {
   return sqlBuscarCompleto.get(codigo) ?? null;
 }
 
-function inserir(codigo, preco, tipo = 'NORMAL', pontuacao = null) {
-  sqlInserir.run(codigo, preco, tipo, pontuacao);
+function inserir(codigo, preco, tipo = 'NORMAL', pontuacao = null, estoque = 0) {
+  sqlInserir.run(codigo, preco, estoque, tipo, pontuacao);
   return buscarPorCodigo(codigo);
 }
 

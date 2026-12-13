@@ -33,6 +33,13 @@ function requireNumeroNaoNegativo(valor, campo) {
   return valor;
 }
 
+function requireInteiroNaoNegativo(valor, campo) {
+  if (typeof valor !== 'number' || !Number.isInteger(valor) || valor < 0) {
+    throw badRequest(`Campo '${campo}' deve ser um número inteiro não negativo`);
+  }
+  return valor;
+}
+
 function requireLista(valor, campo) {
   if (!Array.isArray(valor) || valor.length === 0) {
     throw badRequest(`Campo '${campo}' deve ser uma lista não vazia`);
@@ -51,6 +58,7 @@ module.exports = {
   requireInteiroPositivo,
   requireNumeroPositivo,
   requireNumeroNaoNegativo,
+  requireInteiroNaoNegativo,
   requireLista,
   requireProduto,
 };

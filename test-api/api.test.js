@@ -38,6 +38,6 @@ describe('API REST da loja', () => {
 
   it('GET /loja/produto/:codigo/estoque de produto inexistente responde 404', async () => {
     const { status } = await chamar('GET', `/produto/${codigoNovo()}/estoque`);
-    assert.equal(status, 200);
+    assert.equal(status, 404);
   });
 });

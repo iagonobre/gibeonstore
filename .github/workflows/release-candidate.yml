@@ -1,0 +1,51 @@
+name: W4 - Validação de Release Candidate
+
+on:
+  push:
+    tags:
+      - 'rc-*.*.*'
+
+jobs:
+  validar-rc:
+    name: validar-rc
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o código (com todo o histórico)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verificar se a tag aponta para uma branch release/**
+        run: |
+          if git branch -r --contains "$GITHUB_SHA" | grep -q 'origin/release/'; then
+            echo "A tag $GITHUB_REF_NAME aponta para um commit de release/**"
+          else
+            echo "::error::A tag $GITHUB_REF_NAME não aponta para um commit de uma branch release/**"
+            exit 1
+          fi
+
+      - name: Instalar o Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Resolver dependências
+        run: npm ci
+
+      - name: Análise estática (ESLint)
+        run: npx eslint . > "quality-$GITHUB_REF_NAME.txt" 2>&1 || true
+
+      - name: Publicar artefato de qualidade
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-${{ github.ref_name }}.txt
+          path: quality-${{ github.ref_name }}.txt
+          if-no-files-found: warn
+
+      - name: Build (checagem sintática)
+        run: npm run build
+
+      - name: Testes unitários
+        run: npm test

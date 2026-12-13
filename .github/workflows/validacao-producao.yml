@@ -1,0 +1,71 @@
+name: W5 - Validação de Produção
+
+on:
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened]
+
+jobs:
+  validar-producao:
+    name: validar-producao
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verificar a branch de origem
+        env:
+          ORIGEM: ${{ github.head_ref }}
+        run: |
+          case "$ORIGEM" in
+            release/*|hotfix/*)
+              echo "Origem $ORIGEM permitida na main"
+              ;;
+            *)
+              echo "::error::A main só aceita PR de release/* ou hotfix/* (origem: $ORIGEM)"
+              exit 1
+              ;;
+          esac
+
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Instalar o Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Resolver dependências
+        run: npm ci
+
+      - name: Build (checagem sintática)
+        run: npm run build
+
+      - name: Testes unitários
+        run: npm test
+
+      - name: Construir a imagem Docker
+        run: docker build -t gibeonstore:${{ github.sha }} .
+
+      - name: Iniciar o container
+        run: docker run -d --name gibeonstore -p 3000:3000 gibeonstore:${{ github.sha }}
+
+      - name: Aguardar a API
+        run: |
+          for tentativa in $(seq 1 30); do
+            if curl -s -o /dev/null http://localhost:3000/loja/produto/1/estoque; then
+              echo "API respondendo"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::A API não respondeu em 30 segundos"
+          exit 1
+
+      - name: Testes da API
+        env:
+          BASE_URL: http://localhost:3000
+        run: npm run test:api
+
+      - name: Logs do container
+        if: always()
+        run: docker logs gibeonstore || true

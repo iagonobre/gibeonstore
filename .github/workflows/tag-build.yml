@@ -1,0 +1,31 @@
+name: W3 - Tag da configuração integrada
+
+on:
+  pull_request:
+    branches:
+      - develop
+    types: [closed]
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    name: tag-build
+    if: github.event.pull_request.merged == true && startsWith(github.event.pull_request.head.ref, 'feature/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o commit do merge
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+
+      - name: Criar ou atualizar a tag build-<branch>
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          TAG="build-${BRANCH#feature/}"
+          git tag -f "$TAG" "$SHA"
+          git push -f origin "refs/tags/$TAG"
+          echo "Tag \`$TAG\` → \`$SHA\`" >> "$GITHUB_STEP_SUMMARY"

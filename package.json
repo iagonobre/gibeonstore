@@ -1,0 +1,27 @@
+{
+  "name": "gibeonstore",
+  "version": "1.0.0",
+  "description": "Controle de produtos e estoque de uma loja virtual",
+  "private": true,
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "build": "node scripts/build.js",
+    "test": "node --test test/*.test.js",
+    "lint": "eslint .",
+    "test:api": "node --test test-api/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.14.0"
+  }
+}
